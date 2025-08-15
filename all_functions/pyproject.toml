@@ -1,0 +1,28 @@
+# pyproject.toml
+
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "all_functions" # <-- This is your package name
+version = "0.1.0"
+description = "A flexible ETL framework for multi-project orchestration"
+authors = [
+  { name="Harry Dinh", email="hoang.dinh@lumen.com" }
+]
+readme = "README.md"
+requires-python = ">=3.8"
+dependencies = [
+    "office365==0.3.15",
+    "Office365_REST_Python_Client==2.5.8",
+    "oracledb==3.1.1",
+    "pandas==2.3.1",
+    "python-dotenv==1.1.1",
+    "PyYAML==6.0.2",
+    "Requests==2.32.4",
+    "SQLAlchemy==2.0.29"
+]
+
+[tool.setuptools]
+packages = ["all_functions"]
