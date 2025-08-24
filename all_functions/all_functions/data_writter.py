@@ -159,19 +159,22 @@ def generate_data_load_query(table_config: Dict[str, Any]) -> str:
     col_list = table_config.get("col_list", [])
     custom_query = table_config.get("custom_load_query", None)
 
-    if test_mode==True:
+    # Initialize query variable
+    query = None
+    
+    if test_mode:
         print('Writing data on test mode')
         query = generate_trunc_n_load_query(dest_stage_schema, dest_prod_schema, dest_table_name)
-    if custom_query:
+    elif custom_query:
         print(f"Using provided custom query for {dest_table_name}.")
         query = custom_query
-    if write_type == "trunc_n_load":
+    elif write_type == "trunc_n_load":
         print('Writing data on truncate and load mode')
         query = generate_trunc_n_load_query(dest_stage_schema, dest_prod_schema, dest_table_name)
-    if write_type == "insert":
+    elif write_type == "insert":
         print('Writing data on insert mode')
         query = generate_insert_query(dest_stage_schema, dest_prod_schema, dest_table_name)
-    if write_type == "upsert":
+    elif write_type == "upsert":
         print('Writing data on upsert mode')
         query = generate_upsert_query(dest_stage_schema, dest_prod_schema, dest_table_name, unique_columns, col_list)
     else:      

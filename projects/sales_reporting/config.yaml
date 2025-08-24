@@ -1,0 +1,197 @@
+# Sales Reporting ETL Project
+# Comprehensive sales data pipeline with multiple source tables
+
+project_settings:
+  job_name: "sales_reporting_pipeline"
+  job_description: "Daily sales reporting ETL with comprehensive validation"
+  source_type: "mssql"
+  
+  test_mode: false  # Production ready
+  
+  # Prefect settings for production use
+  flow_name: "sales_reporting_flow"
+  retry_count: 3
+  retry_delay_seconds: 120
+  task_runner: "concurrent"  # Use concurrent execution for better performance
+  
+  # Enhanced data validation for critical sales data
+  enable_data_validation: true
+  validation_suite_name: "sales_reporting_suite"
+  data_docs_enabled: true
+  
+  # Storage settings
+  intermediate_format: "parquet"
+  intermediate_path: "data/intermediate/sales_reporting"
+  cleanup_intermediate: true
+  compression: "snappy"
+  
+  tables_to_process:
+    - table_name: "daily_sales"
+      read_config:
+        source_table_name: "sales_transactions"
+        source_schema_name: "dbo"
+        custom_query: |
+          SELECT 
+            transaction_id,
+            product_id,
+            customer_id,
+            sales_person_id,
+            transaction_date,
+            quantity,
+            unit_price,
+            total_amount,
+            discount_amount,
+            tax_amount,
+            payment_method,
+            store_location,
+            region
+          FROM dbo.sales_transactions
+          WHERE transaction_date = CAST(GETDATE() AS DATE)
+            AND status = 'completed'
+        
+      write_config:
+        dest_table_name: "fact_daily_sales"
+        write_mode: "replace"  # Daily refresh
+        
+      validation_config:
+        min_rows: 100  # Expect at least 100 sales per day
+        required_columns:
+          - "transaction_id"
+          - "product_id"
+          - "customer_id"
+          - "transaction_date"
+          - "total_amount"
+        null_checks:
+          transaction_id: false
+          product_id: false
+          customer_id: false
+          transaction_date: false
+          total_amount: false
+          quantity: false
+          unit_price: false
+        data_types:
+          transaction_id: "integer"
+          product_id: "integer"
+          customer_id: "integer"
+          quantity: "integer"
+          unit_price: "numeric"
+          total_amount: "numeric"
+          transaction_date: "datetime"
+        range_checks:
+          quantity:
+            min: 1
+            max: 1000
+          unit_price:
+            min: 0.01
+            max: 10000
+          total_amount:
+            min: 0.01
+            max: 100000
+            
+    - table_name: "sales_summary"
+      read_config:
+        source_table_name: "sales_transactions"
+        source_schema_name: "dbo"
+        custom_query: |
+          SELECT 
+            CAST(transaction_date AS DATE) as sales_date,
+            region,
+            store_location,
+            COUNT(*) as transaction_count,
+            SUM(quantity) as total_quantity,
+            SUM(total_amount) as total_sales,
+            SUM(discount_amount) as total_discounts,
+            AVG(total_amount) as avg_transaction_value,
+            MIN(total_amount) as min_transaction,
+            MAX(total_amount) as max_transaction
+          FROM dbo.sales_transactions
+          WHERE transaction_date >= DATEADD(day, -7, GETDATE())
+            AND status = 'completed'
+          GROUP BY CAST(transaction_date AS DATE), region, store_location
+          ORDER BY sales_date DESC, region, store_location
+        
+      write_config:
+        dest_table_name: "agg_sales_summary"
+        write_mode: "upsert"
+        upsert_keys: ["sales_date", "region", "store_location"]
+        
+      validation_config:
+        min_rows: 1
+        required_columns:
+          - "sales_date"
+          - "region"
+          - "store_location"
+          - "transaction_count"
+          - "total_sales"
+        null_checks:
+          sales_date: false
+          region: false
+          store_location: false
+          transaction_count: false
+          total_sales: false
+        data_types:
+          sales_date: "datetime"
+          region: "string"
+          store_location: "string"
+          transaction_count: "integer"
+          total_quantity: "integer"
+          total_sales: "numeric"
+        range_checks:
+          transaction_count:
+            min: 1
+          total_sales:
+            min: 0.01
+            
+    - table_name: "product_performance"
+      read_config:
+        source_table_name: "sales_transactions"
+        source_schema_name: "dbo"
+        custom_query: |
+          SELECT 
+            st.product_id,
+            p.product_name,
+            p.category,
+            p.subcategory,
+            COUNT(*) as sales_count,
+            SUM(st.quantity) as total_quantity_sold,
+            SUM(st.total_amount) as total_revenue,
+            AVG(st.unit_price) as avg_selling_price,
+            MAX(st.transaction_date) as last_sale_date
+          FROM dbo.sales_transactions st
+          INNER JOIN dbo.products p ON st.product_id = p.product_id
+          WHERE st.transaction_date >= DATEADD(day, -30, GETDATE())
+            AND st.status = 'completed'
+          GROUP BY st.product_id, p.product_name, p.category, p.subcategory
+          HAVING COUNT(*) >= 5  -- Only products with at least 5 sales
+          ORDER BY total_revenue DESC
+        
+      write_config:
+        dest_table_name: "rpt_product_performance"
+        write_mode: "replace"
+        
+      validation_config:
+        min_rows: 0
+        allow_empty: true  # Some periods might have no qualifying products
+        required_columns:
+          - "product_id"
+          - "product_name"
+          - "category"
+          - "sales_count"
+          - "total_revenue"
+        null_checks:
+          product_id: false
+          product_name: false
+          category: false
+          sales_count: false
+          total_revenue: false
+        data_types:
+          product_id: "integer"
+          product_name: "string"
+          category: "string"
+          sales_count: "integer"
+          total_revenue: "numeric"
+        range_checks:
+          sales_count:
+            min: 5  # Based on HAVING clause
+          total_revenue:
+            min: 0.01

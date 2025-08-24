@@ -1,0 +1,125 @@
+# Enhanced Project A Configuration
+# This is an example project using the new orchestration framework
+
+# Project Settings
+project_settings:
+  # Basic project information
+  job_name: "customer_data_pipeline"
+  job_description: "Customer data ETL pipeline with validation and monitoring"
+  source_type: "mssql"
+  
+  # Execution settings
+  test_mode: true
+  
+  # Schema settings
+  project_dest_stage_schema: "staging"
+  project_dest_prod_schema: "production"
+  
+  # Prefect orchestration settings
+  flow_name: "customer_data_flow"
+  retry_count: 2
+  retry_delay_seconds: 60
+  task_runner: "sequential"
+  
+  # Data validation settings
+  enable_data_validation: true
+  validation_suite_name: "customer_data_suite"
+  data_docs_enabled: true
+  
+  # Intermediate storage settings
+  intermediate_format: "parquet"
+  intermediate_path: "data/intermediate/customer_pipeline"
+  cleanup_intermediate: true
+  compression: "snappy"
+  
+  # Tables to process
+  tables_to_process:
+    - table_name: "customers"
+      read_config:
+        source_table_name: "customers"
+        source_schema_name: "dbo"
+        custom_query: |
+          SELECT 
+            customer_id,
+            first_name,
+            last_name,
+            email,
+            phone,
+            address,
+            city,
+            state,
+            zip_code,
+            created_date,
+            last_updated,
+            status
+          FROM dbo.customers
+          WHERE status = 'active'
+            AND created_date >= DATEADD(day, -30, GETDATE())
+        
+      write_config:
+        dest_table_name: "dim_customers"
+        write_mode: "upsert"
+        upsert_keys: ["customer_id"]
+        
+      validation_config:
+        min_rows: 1
+        required_columns:
+          - "customer_id"
+          - "first_name"
+          - "last_name"
+          - "email"
+        null_checks:
+          customer_id: false
+          first_name: false
+          last_name: false
+          email: false
+          phone: true
+        data_types:
+          customer_id: "integer"
+          first_name: "string"
+          last_name: "string"
+          email: "string"
+        range_checks:
+          customer_id:
+            min: 1
+            
+    - table_name: "orders"
+      read_config:
+        source_table_name: "orders"
+        source_schema_name: "dbo"
+        custom_query: |
+          SELECT 
+            order_id,
+            customer_id,
+            order_date,
+            total_amount,
+            status,
+            payment_method
+          FROM dbo.orders
+          WHERE order_date >= DATEADD(day, -7, GETDATE())
+        
+      write_config:
+        dest_table_name: "fact_orders"
+        write_mode: "append"
+        
+      validation_config:
+        min_rows: 0
+        allow_empty: true
+        required_columns:
+          - "order_id"
+          - "customer_id"
+          - "order_date"
+        null_checks:
+          order_id: false
+          customer_id: false
+          order_date: false
+          total_amount: false
+        data_types:
+          order_id: "integer"
+          customer_id: "integer"
+          total_amount: "numeric"
+          order_date: "datetime"
+        range_checks:
+          total_amount:
+            min: 0
+            max: 100000

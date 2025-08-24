@@ -1,0 +1,110 @@
+# Global Configuration for ETL Orchestration Framework
+# This file contains shared settings across all projects
+
+# Oracle Database Settings
+oracle_settings:
+  thick_mode_lib_dir: "C:\\oracle\\instantclient_21_8"  # Path to Oracle Instant Client
+
+# Microsoft SQL Server Settings  
+mssql_settings:
+  mssql_driver: "ODBC Driver 17 for SQL Server"
+  
+  # Global destination schemas (can be overridden per project)
+  global_dest_stage_schema: "staging"
+  global_dest_prod_schema: "production"
+  
+  # Global logging settings
+  global_logging_table_name: "etl_job_log"
+  global_logging_schema_name: "logging"
+
+# SharePoint Settings
+sharepoint_settings:
+  global_sp_site: "https://yourtenant.sharepoint.com/sites/ETL"
+  global_sp_drive: "Documents"
+
+# Prefect Orchestration Settings
+prefect_settings:
+  # Default Prefect server settings (can be overridden)
+  server_url: "http://localhost:4200"  # Local Prefect server
+  
+  # Default flow settings
+  default_retry_count: 2
+  default_retry_delay_seconds: 60
+  default_task_runner: "sequential"  # sequential, concurrent, or dask
+  
+  # Deployment settings
+  default_work_pool: "local-pool"
+  default_storage_block: "local-storage"
+
+# Great Expectations Settings
+data_validation_settings:
+  # Global validation settings
+  enable_by_default: true
+  create_data_docs: true
+  
+  # Default validation rules that apply to all projects
+  default_expectations:
+    # Basic data quality checks
+    min_row_count: 1
+    max_null_percentage: 0.1  # 10% max nulls allowed
+    
+    # Performance thresholds
+    max_processing_time_minutes: 60
+    
+  # Data documentation settings
+  data_docs_base_path: "data_docs"
+  
+# Intermediate Storage Settings
+storage_settings:
+  # Default intermediate file storage
+  base_intermediate_path: "data/intermediate"
+  default_format: "parquet"  # parquet, csv, feather
+  compression: "snappy"
+  cleanup_after_success: true
+  retention_days: 7  # Keep intermediate files for 7 days
+  
+  # Archival settings
+  enable_archival: false
+  archive_path: "data/archive"
+  archive_successful_runs: false
+
+# Monitoring and Alerting Settings
+monitoring_settings:
+  # Performance monitoring
+  enable_performance_tracking: true
+  performance_threshold_minutes: 30
+  
+  # Error handling
+  max_consecutive_failures: 3
+  alert_on_failure: false
+  
+  # Logging levels
+  log_level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+  
+# Security Settings
+security_settings:
+  # Encryption settings for sensitive data
+  encrypt_intermediate_files: false
+  
+  # Access control
+  require_authentication: false
+  
+# Development and Testing Settings
+development_settings:
+  # Test mode defaults
+  default_test_mode: false
+  test_row_limit: 1000
+  
+  # Development tools
+  enable_profiling: false
+  enable_debug_mode: false
+  
+# Databricks Migration Settings (Future)
+databricks_settings:
+  # Placeholder for future Databricks integration
+  enabled: false
+  workspace_url: ""
+  cluster_id: ""
+  
+  # Migration settings
+  migration_strategy: "lift_and_shift"  # lift_and_shift, refactor, hybrid

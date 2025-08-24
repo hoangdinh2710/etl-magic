@@ -1,0 +1,45 @@
+# Team Example Custom Dependencies
+# This file contains dependencies specific to Team Example's custom functions
+
+# Core framework dependencies (inherited from main requirements.txt)
+# pandas, numpy, prefect, etc. are handled by the main framework
+
+# Team-specific dependencies
+# Add any additional packages your team needs for custom logic
+
+# Data processing and analysis
+scikit-learn>=1.3.0
+scipy>=1.10.0
+
+# Business logic and domain-specific
+openpyxl>=3.1.0  # For Excel file processing
+xlrd>=2.0.0      # For legacy Excel files
+
+# Data validation and quality
+great-expectations>=0.17.0
+
+# Custom business rules engine
+business-rules>=1.0.0
+
+# Team-specific utilities
+python-dateutil>=2.8.0
+pytz>=2023.3
+
+# Optional: Machine learning for advanced analytics
+# scikit-learn>=1.3.0
+# tensorflow>=2.13.0
+
+# Optional: Visualization for reporting
+# matplotlib>=3.7.0
+# seaborn>=0.12.0
+# plotly>=5.15.0
+
+# Optional: API integrations
+# requests>=2.31.0
+# fastapi>=0.100.0
+
+# Development and testing (optional)
+# pytest>=7.4.0
+# black>=23.0.0
+# flake8>=6.0.0
+

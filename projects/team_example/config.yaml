@@ -1,0 +1,256 @@
+# Team Example Project Configuration
+# This configuration extends the core framework with team-specific settings
+
+# Project Settings
+project_settings:
+  job_name: "team_example_custom_etl"
+  job_description: "Team Example's custom ETL with business-specific logic"
+  source_type: "database"
+  destination_type: "mssql"
+  
+  # Execution settings
+  test_mode: true
+  flow_name: "team_example_custom_etl_flow"
+  task_runner: "sequential"
+  
+  # Schema settings
+  project_dest_stage_schema: "staging"
+  project_dest_prod_schema: "production"
+  
+  # Data validation settings
+  enable_data_validation: true
+  validation_suite_name: "team_example_custom_suite"
+  data_docs_enabled: true
+  
+  # Intermediate storage settings
+  intermediate_format: "parquet"
+  intermediate_path: "data/intermediate/team_example"
+  cleanup_intermediate: true
+  compression: "snappy"
+  
+  # Logging settings
+  project_logging_table_name: "etl_team_example_job_log"
+  project_logging_schema_name: "logging"
+
+# Team-Specific Custom Function Configuration
+team_custom_functions:
+  # Data cleaning configuration
+  data_cleaning:
+    enable_outlier_detection: true
+    outlier_std_threshold: 3.0
+    enable_duplicate_removal: true
+    enable_null_cleaning: true
+    
+    # Sales data specific cleaning
+    sales_cleaning:
+      remove_negative_amounts: true
+      validate_customer_ids: true
+      validate_transaction_dates: true
+      max_transaction_amount: 1000000
+    
+    # Customer data specific cleaning
+    customer_cleaning:
+      validate_email_format: true
+      validate_phone_format: true
+      standardize_names: true
+      remove_invalid_records: true
+    
+    # Product data specific cleaning
+    product_cleaning:
+      validate_product_codes: true
+      validate_categories: true
+      validate_prices: true
+      max_price: 50000
+  
+  # Business transformation rules
+  business_transformations:
+    enable_financial_calculations: true
+    enable_customer_classification: true
+    enable_product_categorization: true
+    enable_regional_classification: true
+    enable_seasonal_analysis: true
+    
+    # Customer tier thresholds
+    customer_tiers:
+      platinum_threshold: 10000
+      gold_threshold: 5000
+      silver_threshold: 1000
+      bronze_threshold: 0
+    
+    # Product category mapping
+    product_categories:
+      ELEC: "Electronics"
+      CLTH: "Clothing"
+      FOOD: "Food & Beverage"
+      HOME: "Home & Garden"
+      SPRT: "Sports & Recreation"
+    
+    # Regional classification
+    regional_mapping:
+      north_codes: ["10", "11", "12"]
+      south_codes: ["20", "21", "22"]
+      central_codes: ["30", "31", "32"]
+  
+  # Custom validation rules
+  custom_validation:
+    enable_sales_validation: true
+    enable_customer_validation: true
+    enable_product_validation: true
+    enable_comprehensive_validation: true
+    
+    # Validation thresholds
+    validation_thresholds:
+      min_data_quality_score: 80.0
+      max_null_percentage: 5.0
+      max_duplicate_percentage: 1.0
+    
+    # Sales validation rules
+    sales_validation:
+      check_positive_amounts: true
+      check_valid_dates: true
+      check_no_duplicates: true
+      check_outlier_amounts: true
+      outlier_std_threshold: 3.0
+    
+    # Customer validation rules
+    customer_validation:
+      check_unique_ids: true
+      check_valid_emails: true
+      check_valid_phones: true
+      check_complete_names: true
+      check_required_fields: true
+    
+    # Product validation rules
+    product_validation:
+      check_unique_ids: true
+      check_valid_names: true
+      check_positive_prices: true
+      check_valid_categories: true
+      check_code_pattern: true
+
+# Tables to process with custom logic
+tables_to_process:
+  - table_name: "sales_transactions"
+    read_config:
+      source_table_name: "sales_transactions"
+      source_schema_name: "dbo"
+      dt_column: "transaction_date"
+      custom_query: |
+        SELECT 
+          transaction_id,
+          customer_id,
+          product_id,
+          quantity,
+          unit_price,
+          transaction_date,
+          created_date,
+          updated_date
+        FROM dbo.sales_transactions
+        WHERE transaction_date IS NOT NULL
+    
+    write_config:
+      dest_table_name: "sales_transactions_cleaned"
+      write_mode: "append"
+    
+    # Team-specific processing configuration
+    team_custom_processing:
+      apply_cleaning: true
+      apply_transformations: true
+      apply_validation: true
+      custom_functions:
+        - "clean_sales_data"
+        - "transform_financial_data"
+        - "calculate_metrics"
+        - "validate_sales_rules"
+    
+    validation_config:
+      min_rows: 0
+      allow_empty: true
+      required_columns:
+        - "transaction_id"
+        - "customer_id"
+        - "transaction_date"
+        - "unit_price"
+
+  - table_name: "customer_data"
+    read_config:
+      source_table_name: "customers"
+      source_schema_name: "dbo"
+      dt_column: "created_date"
+    
+    write_config:
+      dest_table_name: "customers_cleaned"
+      write_mode: "append"
+    
+    team_custom_processing:
+      apply_cleaning: true
+      apply_transformations: true
+      apply_validation: true
+      custom_functions:
+        - "clean_customer_data"
+        - "apply_business_rules"
+        - "validate_customer_rules"
+    
+    validation_config:
+      min_rows: 0
+      allow_empty: true
+      required_columns:
+        - "customer_id"
+        - "first_name"
+        - "last_name"
+
+  - table_name: "product_inventory"
+    read_config:
+      source_table_name: "products"
+      source_schema_name: "dbo"
+      dt_column: "last_updated"
+    
+    write_config:
+      dest_table_name: "products_cleaned"
+      write_mode: "append"
+    
+    team_custom_processing:
+      apply_cleaning: true
+      apply_transformations: false  # No business transformations for products
+      apply_validation: true
+      custom_functions:
+        - "clean_product_data"
+        - "validate_product_rules"
+    
+    validation_config:
+      min_rows: 0
+      allow_empty: true
+      required_columns:
+        - "product_id"
+        - "product_name"
+
+# Historical processing settings
+historical_processing:
+  default_start_date: "2020-01-01"
+  default_end_date: null
+  default_batch_size_days: 30
+  enable_parallel_processing: true
+  max_parallel_processes: 4
+  parallel_processing_threshold: 2
+  continue_on_batch_failure: true
+  max_batch_failures: 5
+
+# Source and destination database configurations
+source_database:
+  database_type: "mssql"
+  mssql_server_name: "your_source_server"
+  mssql_database_name: "your_source_database"
+  mssql_user: "your_source_user"
+  mssql_password: "your_source_password"
+
+destination_database:
+  database_type: "mssql"
+  mssql_server_name: "your_dest_server"
+  mssql_database_name: "your_dest_database"
+  mssql_user: "your_dest_user"
+  mssql_password: "your_dest_password"
+  connection_pool_size: 10
+  connection_timeout: 300
+  bulk_insert_batch_size: 10000
+  enable_bulk_insert: true
+

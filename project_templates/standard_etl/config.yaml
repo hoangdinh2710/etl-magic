@@ -1,0 +1,142 @@
+# Standard ETL Project Configuration Template
+# Copy this template to create new ETL projects
+
+# Project Settings
+project_settings:
+  # Basic project information
+  job_name: "sample_etl_project"
+  job_description: "Sample ETL project demonstrating standard patterns"
+  source_type: "mssql"  # mssql, oracle, api, sharepoint, csv
+  
+  # Execution settings
+  test_mode: true  # Set to false for production runs
+  
+  # Schema settings (optional - will use global defaults if not specified)
+  project_dest_stage_schema: "staging"
+  project_dest_prod_schema: "production"
+  
+  # Prefect orchestration settings
+  flow_name: "sample_project_flow"
+  retry_count: 2
+  retry_delay_seconds: 60
+  task_runner: "sequential"  # sequential, concurrent, dask
+  
+  # Data validation settings
+  enable_data_validation: true
+  validation_suite_name: "sample_project_suite"
+  data_docs_enabled: true
+  
+  # Intermediate storage settings
+  intermediate_format: "parquet"  # parquet, csv, feather
+  intermediate_path: "data/intermediate/sample_project"
+  cleanup_intermediate: true
+  compression: "snappy"
+  
+  # Logging settings (optional - will use global defaults if not specified)
+  project_logging_table_name: "etl_job_log"
+  project_logging_schema_name: "logging"
+  
+  # Tables to process
+  tables_to_process:
+    - table_name: "sample_table_1"
+      read_config:
+        source_table_name: "source_table_1"
+        source_schema_name: "dbo"
+        custom_query: null  # Optional: use custom SQL instead of table
+        row_limit: null     # Optional: limit rows for testing
+        
+        # Custom SQL example (alternative to table-based extraction)
+        # custom_query: |
+        #   SELECT 
+        #     column1,
+        #     column2,
+        #     GETDATE() as extraction_date
+        #   FROM schema.source_table
+        #   WHERE created_date >= '2024-01-01'
+        
+      write_config:
+        dest_table_name: "target_table_1"
+        dest_stage_schema: null   # Will use project default
+        dest_prod_schema: null    # Will use project default
+        write_mode: "replace"     # replace, append, upsert
+        
+        # Upsert configuration (if write_mode is 'upsert')
+        # upsert_keys: ["id", "date"]
+        # upsert_strategy: "merge"  # merge, delete_insert
+        
+      # Optional transformation configuration
+      transform_config:
+        # Add custom transformations here
+        # column_mapping:
+        #   old_column_name: new_column_name
+        # calculated_fields:
+        #   - name: "full_name"
+        #     expression: "first_name + ' ' + last_name"
+        # filters:
+        #   - "amount > 0"
+        #   - "status = 'active'"
+        
+      # Data validation configuration
+      validation_config:
+        # Basic validation rules
+        min_rows: 1
+        allow_empty: false
+        
+        # Required columns
+        required_columns:
+          - "id"
+          - "name"
+          
+        # Null value checks (true = nulls allowed, false = no nulls)
+        null_checks:
+          id: false      # ID should not be null
+          name: false    # Name should not be null
+          email: true    # Email can be null
+          
+        # Data type validation
+        data_types:
+          id: "integer"
+          name: "string"
+          amount: "numeric"
+          created_date: "datetime"
+          
+        # Range validation for numeric columns
+        range_checks:
+          amount:
+            min: 0
+            max: 1000000
+          id:
+            min: 1
+            
+        # Custom validation rules (Great Expectations)
+        # custom_expectations:
+        #   - expectation: "expect_column_values_to_be_unique"
+        #     column: "id"
+        #   - expectation: "expect_column_values_to_match_regex"
+        #     column: "email"
+        #     regex: "^[\\w\\.-]+@[\\w\\.-]+\\.[a-zA-Z]{2,}$"
+
+    - table_name: "sample_table_2"
+      read_config:
+        source_table_name: "source_table_2"
+        source_schema_name: "dbo"
+        # Example of custom query with parameters
+        custom_query: |
+          SELECT *
+          FROM dbo.source_table_2
+          WHERE updated_date >= DATEADD(day, -30, GETDATE())
+          
+      write_config:
+        dest_table_name: "target_table_2"
+        write_mode: "append"
+        
+      validation_config:
+        min_rows: 0  # Allow empty results
+        allow_empty: true
+        required_columns:
+          - "id"
+          - "status"
+
+# SharePoint settings (if using SharePoint as source/destination)
+# sp_site: "https://yourtenant.sharepoint.com/sites/ProjectSite"
+# sp_drive: "Documents"

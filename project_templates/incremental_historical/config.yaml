@@ -1,0 +1,255 @@
+# Incremental Historical Data ETL Project Configuration Template
+# This template is designed for extracting historical data incrementally from Oracle or SQL Server
+# and loading to SQL Server destination in configurable batches
+
+# Project Settings
+project_settings:
+  # Basic project information
+  job_name: "incremental_historical_etl"
+  job_description: "Extract historical data incrementally from source system and load to SQL Server destination"
+  source_type: "database"  # database (Oracle or SQL Server)
+  destination_type: "mssql"  # SQL Server only
+  
+  # Execution settings
+  test_mode: true  # Set to false for production runs
+  
+  # Schema settings
+  project_dest_stage_schema: "staging"
+  project_dest_prod_schema: "production"
+  
+  # Prefect orchestration settings
+  flow_name: "incremental_historical_data_flow"
+  retry_count: 3
+  retry_delay_seconds: 120
+  task_runner: "sequential"  # sequential recommended for historical data to avoid overwhelming source
+  
+  # Data validation settings
+  enable_data_validation: true
+  validation_suite_name: "historical_data_suite"
+  data_docs_enabled: true
+  
+  # Intermediate storage settings
+  intermediate_format: "parquet"  # parquet recommended for large historical datasets
+  intermediate_path: "data/intermediate/historical_data"
+  cleanup_intermediate: true
+  compression: "snappy"
+  
+  # Logging settings
+  project_logging_table_name: "etl_historical_job_log"
+  project_logging_schema_name: "logging"
+  
+  # Tables to process with incremental configuration
+  tables_to_process:
+    - table_name: "sales_transactions"
+      read_config:
+        source_table_name: "sales_transactions"
+        source_schema_name: "dbo"
+        # Critical: Must specify datetime column for incremental processing
+        dt_column: "transaction_date"
+        # Optional: Custom query for complex extraction logic
+        # custom_query: |
+        #   SELECT 
+        #     transaction_id,
+        #     customer_id,
+        #     product_id,
+        #     quantity,
+        #     unit_price,
+        #     transaction_date,
+        #     created_date,
+        #     updated_date
+        #   FROM dbo.sales_transactions
+        #   WHERE transaction_date IS NOT NULL
+        #     AND transaction_date >= '2020-01-01'
+        
+      write_config:
+        dest_table_name: "sales_transactions_historical"
+        dest_stage_schema: null   # Will use project default
+        dest_prod_schema: null    # Will use project default
+        write_mode: "append"      # append for historical data accumulation
+        
+        # Optional: Specify key columns for deduplication
+        # deduplication_keys: ["transaction_id", "transaction_date"]
+        
+      # Data validation configuration for historical data
+      validation_config:
+        # Basic validation rules
+        min_rows: 0  # Allow empty batches for historical data
+        allow_empty: true
+        
+        # Required columns
+        required_columns:
+          - "transaction_id"
+          - "transaction_date"
+          - "customer_id"
+          
+        # Null value checks
+        null_checks:
+          transaction_id: false      # ID should not be null
+          transaction_date: false    # Date should not be null
+          customer_id: false         # Customer ID should not be null
+          product_id: true           # Product ID can be null
+          
+        # Data type validation
+        data_types:
+          transaction_id: "integer"
+          customer_id: "integer"
+          product_id: "integer"
+          quantity: "numeric"
+          unit_price: "numeric"
+          transaction_date: "datetime"
+          created_date: "datetime"
+          
+        # Range validation for historical data
+        range_checks:
+          transaction_date:
+            min: "2020-01-01"  # Reasonable historical start date
+            max: "2025-12-31"  # Future date limit
+          quantity:
+            min: 0
+            max: 10000
+          unit_price:
+            min: 0
+            max: 1000000
+
+    - table_name: "customer_orders"
+      read_config:
+        source_table_name: "customer_orders"
+        source_schema_name: "dbo"
+        dt_column: "order_date"
+        # Example of custom query with business logic
+        custom_query: |
+          SELECT 
+            order_id,
+            customer_id,
+            order_date,
+            order_status,
+            total_amount,
+            shipping_address,
+            created_date,
+            updated_date
+          FROM dbo.customer_orders
+          WHERE order_date IS NOT NULL
+            AND order_status IN ('completed', 'shipped', 'delivered')
+        
+      write_config:
+        dest_table_name: "customer_orders_historical"
+        write_mode: "append"
+        
+      validation_config:
+        min_rows: 0
+        allow_empty: true
+        required_columns:
+          - "order_id"
+          - "customer_id"
+          - "order_date"
+        null_checks:
+          order_id: false
+          order_date: false
+          customer_id: false
+        data_types:
+          order_id: "integer"
+          customer_id: "integer"
+          order_date: "datetime"
+          total_amount: "numeric"
+
+    - table_name: "product_inventory"
+      read_config:
+        source_table_name: "product_inventory"
+        source_schema_name: "dbo"
+        dt_column: "inventory_date"
+        # Example for daily inventory snapshots
+        custom_query: |
+          SELECT 
+            product_id,
+            warehouse_id,
+            quantity_on_hand,
+            quantity_reserved,
+            inventory_date,
+            last_updated
+          FROM dbo.product_inventory
+          WHERE inventory_date IS NOT NULL
+        
+      write_config:
+        dest_table_name: "product_inventory_historical"
+        write_mode: "append"
+        
+      validation_config:
+        min_rows: 0
+        allow_empty: true
+        required_columns:
+          - "product_id"
+          - "inventory_date"
+        null_checks:
+          product_id: false
+          inventory_date: false
+          quantity_on_hand: true
+        data_types:
+          product_id: "integer"
+          warehouse_id: "integer"
+          quantity_on_hand: "integer"
+          inventory_date: "datetime"
+
+# Historical Data Processing Settings
+historical_processing:
+  # Default date range for processing (can be overridden at runtime)
+  default_start_date: "2020-01-01"
+  default_end_date: null  # null means current date
+  
+  # Batch processing configuration
+  default_batch_size_days: 30  # Process 30 days at a time
+  
+  # Performance optimization - Parallel Processing
+  enable_parallel_processing: true  # Enable parallel processing for better performance
+  max_parallel_processes: 4  # Maximum number of parallel processes (1 = sequential)
+  parallel_processing_threshold: 2  # Minimum number of batches to enable parallel processing
+  
+  # Performance optimization - Legacy settings
+  max_concurrent_batches: 1  # Legacy setting, use max_parallel_processes instead
+  
+  # Data retention and archival
+  enable_data_archival: true
+  archive_old_batches: true
+  archive_retention_days: 365  # Keep archived data for 1 year
+  
+  # Error handling for historical data
+  continue_on_batch_failure: true  # Continue processing other batches if one fails
+  max_batch_failures: 5  # Maximum number of batch failures before stopping
+  
+  # Monitoring and alerting
+  enable_batch_progress_tracking: true
+  alert_on_batch_failure: true
+  performance_threshold_minutes: 60  # Alert if batch takes longer than 1 hour
+
+# Source Database Configuration (Oracle or SQL Server)
+source_database:
+  # These settings will be merged with global config
+  # Specify the source database type and connection details
+  database_type: "mssql"  # or "oracle"
+  
+  # For SQL Server
+  mssql_server_name: "your_source_server"
+  mssql_database_name: "your_source_database"
+  mssql_user: "your_source_user"
+  mssql_password: "your_source_password"
+  
+  # For Oracle
+  # oracle_user: "your_oracle_user"
+  # oracle_password: "your_oracle_password"
+  # oracle_dsn: "your_oracle_dsn"
+  # oracle_client_lib_dir: "C:\\oracle\\instantclient_21_8"
+
+# Destination Database Configuration (SQL Server only)
+destination_database:
+  database_type: "mssql"
+  mssql_server_name: "your_dest_server"
+  mssql_database_name: "your_dest_database"
+  mssql_user: "your_dest_user"
+  mssql_password: "your_dest_password"
+  
+  # Optional: Connection pooling for high-volume historical data
+  connection_pool_size: 10
+  connection_timeout: 300  # 5 minutes
+  
+  # Optional: Bulk insert settings for historical data
+  bulk_insert_batch_size: 10000
+  enable_bulk_insert: true

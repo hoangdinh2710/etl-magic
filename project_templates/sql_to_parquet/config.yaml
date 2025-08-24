@@ -1,0 +1,149 @@
+# SQL to Parquet Project Configuration Template
+# This template is optimized for extracting SQL data to Parquet files
+
+# Project Settings
+project_settings:
+  # Basic project information
+  job_name: "sql_to_parquet_export"
+  job_description: "Export SQL data to Parquet files for analytics/archival"
+  source_type: "mssql"  # mssql, oracle
+  
+  # Execution settings
+  test_mode: true
+  
+  # Prefect orchestration settings
+  flow_name: "sql_parquet_export_flow"
+  retry_count: 2
+  retry_delay_seconds: 60
+  task_runner: "sequential"
+  
+  # Data validation settings (lighter validation for export jobs)
+  enable_data_validation: true
+  validation_suite_name: "export_validation_suite"
+  data_docs_enabled: false  # Typically not needed for export jobs
+  
+  # Output settings
+  intermediate_format: "parquet"
+  intermediate_path: "data/exports/sql_to_parquet"
+  cleanup_intermediate: false  # Keep exported files
+  compression: "snappy"
+  
+  # Export-specific settings
+  output_path: "data/parquet_exports"
+  include_metadata: true  # Include extraction timestamp, row count, etc.
+  partition_by: null      # Optional: partition large datasets
+  
+  # Tables to export
+  tables_to_process:
+    - table_name: "customer_data"
+      read_config:
+        source_table_name: "customers"
+        source_schema_name: "dbo"
+        # Export specific date range
+        custom_query: |
+          SELECT 
+            customer_id,
+            customer_name,
+            email,
+            phone,
+            created_date,
+            last_updated,
+            GETDATE() as export_timestamp
+          FROM dbo.customers
+          WHERE created_date >= DATEADD(month, -12, GETDATE())
+        
+      write_config:
+        dest_table_name: "customers_export"
+        # Not needed for parquet export, but kept for compatibility
+        write_mode: "replace"
+        
+      # Export-specific configuration
+      export_config:
+        output_filename: "customers_{date}.parquet"
+        partition_columns: ["created_date"]
+        sort_columns: ["customer_id"]
+        
+      # Minimal validation for export
+      validation_config:
+        min_rows: 0
+        allow_empty: true
+        required_columns:
+          - "customer_id"
+        null_checks:
+          customer_id: false
+
+    - table_name: "sales_data"
+      read_config:
+        source_table_name: "sales"
+        source_schema_name: "dbo"
+        # Large table - use incremental export
+        custom_query: |
+          SELECT 
+            sale_id,
+            customer_id,
+            product_id,
+            sale_amount,
+            sale_date,
+            region,
+            GETDATE() as export_timestamp
+          FROM dbo.sales
+          WHERE sale_date >= DATEADD(day, -7, GETDATE())  -- Last 7 days
+          ORDER BY sale_date DESC
+        
+      write_config:
+        dest_table_name: "sales_export"
+        write_mode: "replace"
+        
+      export_config:
+        output_filename: "sales_{date}.parquet"
+        partition_columns: ["sale_date", "region"]
+        sort_columns: ["sale_date", "sale_id"]
+        
+      validation_config:
+        min_rows: 0
+        allow_empty: true
+        required_columns:
+          - "sale_id"
+          - "sale_date"
+        data_types:
+          sale_id: "integer"
+          sale_amount: "numeric"
+          sale_date: "datetime"
+
+    - table_name: "product_catalog"
+      read_config:
+        source_table_name: "products"
+        source_schema_name: "dbo"
+        # Full table export for reference data
+        custom_query: |
+          SELECT 
+            product_id,
+            product_name,
+            category,
+            price,
+            active_flag,
+            created_date,
+            last_updated,
+            GETDATE() as export_timestamp
+          FROM dbo.products
+          WHERE active_flag = 1
+        
+      write_config:
+        dest_table_name: "products_export"
+        write_mode: "replace"
+        
+      export_config:
+        output_filename: "product_catalog_{date}.parquet"
+        partition_columns: ["category"]
+        sort_columns: ["product_id"]
+        
+      validation_config:
+        min_rows: 1
+        allow_empty: false
+        required_columns:
+          - "product_id"
+          - "product_name"
+        null_checks:
+          product_id: false
+          product_name: false
+          price: false

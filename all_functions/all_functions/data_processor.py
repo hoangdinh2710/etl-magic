@@ -28,7 +28,7 @@ def extract_and_load(configs):
     dest_config = configs.get('dest_config', {})
     dest_engine = create_database_engine(dest_config)
 
-    if not source_engine:
+    if not dest_engine:
         print("CRITICAL: Could not create database engine for destination. Exiting.")
         logging.error("CRITICAL: Could not create database engine for destination. Exiting.")
         sys.exit(1)
@@ -82,7 +82,7 @@ def extract_and_load(configs):
             if df is not None:
                 write_dataframe_to_stage_layer(df, dest_engine, table_config)
             else:
-                print(f"  Skipping write for '{table_config.get('write_config').get("dest_table_name")}' as no data was read from source.")
+                print(f"  Skipping write for '{table_config.get('write_config').get('dest_table_name')}' as no data was read from source.")
 
             # 3. If the table is configured to move from staging to production, execute the move        
             print(f"  Moving data from staging to production for table: {dest_table_name}")

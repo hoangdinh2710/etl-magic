@@ -53,7 +53,7 @@ def run_all(folder_path,test_mode=None):
 
     # Add test mode to config if provided
     if test_mode:
-        configs[configs] = test_mode
+        configs['test_mode'] = test_mode
 
     # --- 3. Run data processing with logging ---
 
@@ -65,7 +65,7 @@ def run_all(folder_path,test_mode=None):
         configs=configs,
         job_id=job_id,
         job_name=job_name,
-        job_fn=extract_and_load(configs),
+        job_fn=lambda: extract_and_load(configs),
         user='local_machine',
         workspace_id='local_machine'
         )
